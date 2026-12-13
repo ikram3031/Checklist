@@ -1,0 +1,284 @@
+﻿Plan Manager: Business Requirements Specification (BRS)
+A compact, edge-native web application for operational checklist tracking and personal productivity.
+1. Document Overview & Project Goal
+1.1 Product Purpose
+Plan Manager is an ultra-fast, minimal, distraction-free task and checklist management system. It enables internal teams to execute client work and topic-based projects systematically through a rigid 4-stage workflow, while granting each team member a private Personal Space for unstructured notes and ad-hoc personal todo lists.
+1.2 Technical Stack & Deployment Baseline
+* Frontend & Server Framework: Next.js (App Router, React Server Components, TypeScript).
+* Styling Engine: Tailwind CSS (configured for compact layout density and subdued palettes).
+* Primary Relational Store: Cloudflare D1 (Serverless SQLite at the edge).
+* Binary File Storage: Cloudflare R2 object storage (presigned upload/download architecture) with metadata indexed in Cloudflare D1.
+* Hosting Platform: Cloudflare Pages with edge runtime output (@cloudflare/next-on-pages).
+2. User Roles & Authentication
+2.1 Role Model
+* Unified Authenticated User: Single-role model. Every authenticated account possesses uniform rights to create, update, reassign, transition, comment, and delete topics and checklists across all shared workspaces.
+* Account Provisioning: Closed system. No self-service registration or public sign-up endpoints exist. Users are pre-provisioned directly via database seeding or direct SQL insertion into the D1 users table.
+2.2 Session & Route Guards
+* Login Form (/login): Standalone page without application navigation chrome. Authenticates via standard username and password input fields against salted hashes (Argon2id or bcrypt).
+* Session Persistence: Secure, HttpOnly, SameSite=Lax, encrypted JWT cookie. Middleware (middleware.ts) protects all application paths (/topics/*, /checklists/*, /notes/*, /personal-lists/*), redirecting unauthenticated traffic to /login.
+* Logout Execution: Located at the bottom of the Left Drawer. Initiating logout invalidates the session token, clears the cookie, and triggers a hard redirect to /login.
+3. Application Layout & Navigation Architecture
+The interface uses a three-tier layout: a persistent compact header, a collapsible client navigation drawer, and an independent personal productivity drawer.
+
+
+Component
+	Visual Placement
+	Structure & Functional Elements
+	Top Header
+	Pinned viewport top (compact height: 48px)
+	Left: Left Drawer open trigger (accent-tinted menu icon) + "Plan Manager" text header (no secondary graphic).Right: "+ New Checklist" primary button + Right Drawer open trigger (accent-tinted drawer icon).
+	Left Drawer
+	Slide-out overlay from viewport left
+	Top: "+ Add New" button triggering inline modal/input for Client/Topic creation.Body: Vertical list of all active Topics/Clients; selection routes dynamically to /topics/[id] in the central panel.Bottom: Minimalist "Log out" button (text-only, no avatar).Header Action: Red close icon (×) at top right of drawer.
+	Right Drawer
+	Slide-out overlay from viewport right
+	Personal Notes Section: Section header with + action button; lists user notes; selection routes to /notes/[id].Personal Lists Section: Section header with + action button; lists user lists; selection routes to /personal-lists/[id].Header Action: Red close icon (×) at top right of drawer.
+	4. Core Functional Requirements
+4.1 Topic & Client Checklist Board (/topics/[id])
+* Status Filtering Tabs: Horizontal tab bar at the container top displaying status filters: All, Assigned, Solved, Testing, and Done. Each tab renders real-time counts (e.g., Testing (4)).
+* Quick Search: Compact search input filtering task titles and assignees in place without complete page reload.
+* Checklist Table Specifications:
+
+
+Column Name
+	Width Allocation
+	Interactive Behavior & Styling
+	Task Name
+	40%
+	Clickable link directly navigating to /checklists/[id]. Truncated with ellipsis if exceeding container.
+	Assignee
+	20%
+	Displays user's display_name. Fallback to unassigned indicator if blank.
+	Items Progress
+	10%
+	Compact ratio format: [completed_items]/[total_items] (e.g., 1/2).
+	Status
+	15%
+	Single colored badge indicating current state (Assigned: Slate, Solved: Blue, Testing: Amber, Done: Emerald).
+	Action
+	15%
+	Context-sensitive progression button advancing workflow: → Solve, → Test, or → Done (hidden if already Done).
+	4.2 Create / Edit Checklist Modal
+* Topic/Client Selector: Pre-populated dropdown defaulted to current active topic context.
+* Assignee Selector: Dropdown listing all users registered in the users table.
+* Title Input: Single-line string input (mandatory, maximum 255 characters).
+* Rich Text Description: WYSIWYG editor supporting bold, italic, underline, unordered lists, ordered lists, inline code blocks, and hyperlinks. Outputs sanitized HTML.
+* Checklist Items Builder: Dynamic field allowing creators to append multiple sub-tasks with inline order configuration prior to saving.
+* How to Test Steps: Multi-line text field dedicated strictly to QA parameters and validation steps.
+4.3 Checklist Detail Page (/checklists/[id])
+The checklist detail view is an independent, full-page route (/checklists/[id]) designed to avoid nested modals.
+
+
+* Detail Header: Includes back navigation leading directly to /topics/[id], current status badge, current assignee label, "Edit" trigger (opens edit modal), "Delete" action with confirmation, and the single allowed next-stage forward button (only the immediate next transition is presented).
+* Content Sections:
+   * Description: Rendered HTML view of task context and specifications.
+   * Interactive Checklist: Live checkable items where status changes persist via background mutations; includes a bottom inline + Add item text input for rapid item creation.
+   * How to Test: Dedicated callout panel presenting QA verification parameters.
+   * Attachments: File drop area supporting multi-file uploads. Displays list of files with name, formatted size (KB/MB), download trigger, and an individual red × deletion icon.
+   * Comments Thread: Chronological list of user updates displaying author display name, formatted relative timestamp, comment markdown/text body, and a delete action for the comment creator. Includes a fixed bottom response field.
+4.4 Personal Space Specifications
+Personal Notes (/notes/[id])
+* Accessible strictly by the record owner (user_id).
+* Editable note title field with real-time or blur-triggered persistence.
+* Full rich text toolbar supporting identical controls to checklist descriptions.
+* Primary action footer containing "Save" (or autosave status indicator) and "Delete Note".
+Personal Lists (/personal-lists/[id])
+* Accessible strictly by the record owner (user_id).
+* Quick-entry input field at the top allowing the user to press Enter to instantly prepend or append a list entry.
+* Checkbox toggle for each item updating completion status instantly.
+* Red × button per item row to permanently delete an entry.
+* Header action to delete the entire list container.
+5. Business Workflow & Status Transitions
+Workflow advancement operates strictly in a forward linear chain. Reverting or skipping steps is restricted from quick actions to maintain process integrity.
+
+
+Current Status
+	Authorized Role
+	Trigger Action
+	Next Permitted State
+	Workflow Intent
+	Assigned
+	Assigned Developer / Any
+	Click → Solve
+	Solved
+	Developer commences work and implements the requested change or feature.
+	Solved
+	Assigned Developer / Creator
+	Click → Test
+	Testing
+	Work is finalized and code/artifact is deployed to staging, awaiting validation.
+	Testing
+	QA Tester / Client Rep / Creator
+	Click → Done
+	Done
+	Implementation conforms to "How to Test" requirements; issue is closed.
+	Done
+	Any Team Member
+	Terminal State
+	None
+	Item completed. Re-opening requires updating via the Edit Checklist modal.
+	6. Cloudflare D1 (SQLite) Database Schema
+The database schema is optimized for SQLite dialect constraints on Cloudflare D1, incorporating foreign key relationships and standard timestamp auditing.
+
+
+-- Application User Accounts
+CREATE TABLE users (
+    id TEXT PRIMARY KEY,
+    username TEXT NOT NULL UNIQUE,
+    password_hash TEXT NOT NULL,
+    display_name TEXT NOT NULL,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+
+-- Client / Topic Namespaces
+CREATE TABLE topics (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+
+-- Checklist Containers (Tasks)
+CREATE TABLE checklists (
+    id TEXT PRIMARY KEY,
+    topic_id TEXT NOT NULL,
+    title TEXT NOT NULL,
+    description_html TEXT,
+    test_steps TEXT,
+    assignee_id TEXT,
+    status TEXT CHECK(status IN ('Assigned', 'Solved', 'Testing', 'Done')) NOT NULL DEFAULT 'Assigned',
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (topic_id) REFERENCES topics(id) ON DELETE CASCADE,
+    FOREIGN KEY (assignee_id) REFERENCES users(id) ON DELETE SET NULL
+);
+
+
+-- Sub-items inside a Checklist
+CREATE TABLE checklist_items (
+    id TEXT PRIMARY KEY,
+    checklist_id TEXT NOT NULL,
+    text TEXT NOT NULL,
+    is_done INTEGER DEFAULT 0 CHECK(is_done IN (0, 1)),
+    sort_order INTEGER DEFAULT 0,
+    FOREIGN KEY (checklist_id) REFERENCES checklists(id) ON DELETE CASCADE
+);
+
+
+-- Uploaded File Attachments
+CREATE TABLE checklist_attachments (
+    id TEXT PRIMARY KEY,
+    checklist_id TEXT NOT NULL,
+    file_name TEXT NOT NULL,
+    file_size INTEGER NOT NULL,
+    storage_key_or_url TEXT NOT NULL,
+    uploaded_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (checklist_id) REFERENCES checklists(id) ON DELETE CASCADE
+);
+
+
+-- Checklist Discussion Records
+CREATE TABLE checklist_comments (
+    id TEXT PRIMARY KEY,
+    checklist_id TEXT NOT NULL,
+    author_id TEXT NOT NULL,
+    body TEXT NOT NULL,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (checklist_id) REFERENCES checklists(id) ON DELETE CASCADE,
+    FOREIGN KEY (author_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+
+-- Personal Workspace: Rich Text Notes
+CREATE TABLE personal_notes (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL,
+    title TEXT NOT NULL DEFAULT 'Untitled Note',
+    content_html TEXT,
+    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+
+-- Personal Workspace: Checklists
+CREATE TABLE personal_lists (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL,
+    title TEXT NOT NULL DEFAULT 'My List',
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+
+-- Items within Personal Lists
+CREATE TABLE personal_list_items (
+    id TEXT PRIMARY KEY,
+    list_id TEXT NOT NULL,
+    text TEXT NOT NULL,
+    is_done INTEGER DEFAULT 0 CHECK(is_done IN (0, 1)),
+    FOREIGN KEY (list_id) REFERENCES personal_lists(id) ON DELETE CASCADE
+);
+7. Next.js App Router Structure & API Architecture
+7.1 Recommended Directory Tree
+The project follows standard Next.js App Router conventions utilizing React Server Components (RSC) for page data extraction and route boundaries.
+
+
+plan-manager/
+├── app/
+│   ├── (auth)/
+│   │   └── login/
+│   │       └── page.tsx               # Unauthenticated login screen
+│   ├── (dashboard)/
+│   │   ├── layout.tsx                 # Header, Left Drawer, Right Drawer providers
+│   │   ├── topics/
+│   │   │   └── [id]/
+│   │   │       └── page.tsx           # Topic checklist table with live status filters
+│   │   ├── checklists/
+│   │   │   └── [id]/
+│   │   │       └── page.tsx           # Full-page checklist detail view
+│   │   ├── notes/
+│   │   │   └── [id]/
+│   │   │       └── page.tsx           # Personal rich text note editor
+│   │   └── personal-lists/
+│   │       └── [id]/
+│   │           └── page.tsx           # Personal checklist editor
+│   ├── api/
+│   │   ├── auth/
+│   │   │   ├── login/route.ts         # User verification & JWT cookie setting
+│   │   │   └── logout/route.ts        # Session clearance
+│   │   ├── upload/
+│   │   │   └── route.ts               # Cloudflare R2 presigned URL / direct put handler
+│   │   └── export/
+│   │       └── route.ts               # Optional data backup endpoint
+│   ├── globals.css
+│   └── layout.tsx                     # Base HTML shell
+├── components/
+│   ├── layout/
+│   │   ├── TopHeader.tsx              # Pinned compact bar
+│   │   ├── LeftDrawer.tsx             # Client/Topic management & system logout
+│   │   └── RightDrawer.tsx            # Personal notes and lists navigation
+│   ├── checklists/
+│   │   ├── ChecklistTable.tsx         # Data grid component for /topics/[id]
+│   │   ├── ChecklistModal.tsx         # Create / Edit checklist modal
+│   │   ├── StatusBadge.tsx            # Colored tag component
+│   │   └── CommentThread.tsx          # Chronological updates list
+│   └── ui/
+│       ├── RichTextEditor.tsx         # Sanitized WYSIWYG editor component
+│       └── ConfirmationDialog.tsx     # Generic alert modal
+├── lib/
+│   ├── db.ts                          # D1 client connector (Cloudflare binding)
+│   ├── auth.ts                        # Session verification utilities & password hasher
+│   └── r2.ts                          # R2 bucket interaction helpers
+├── actions/
+│   ├── checklists.ts                  # Server actions: updateStatus, addItem, toggleItem
+│   ├── comments.ts                    # Server actions: addComment, deleteComment
+│   ├── personal.ts                    # Server actions: saveNote, mutatePersonalList
+│   └── topics.ts                      # Server actions: createTopic, deleteTopic
+├── middleware.ts                      # Edge auth check and session boundary protection
+└── package.json
+7.2 Data Mutation Strategy
+* Read Queries (Server Components): Pages under app/(dashboard)/* invoke D1 directly using the Cloudflare context binding (env.DB.prepare(...)) inside React Server Components to eliminate client-side fetching waterfalls and ensure fast initial loads.
+* Mutations (Server Actions vs Route Handlers):
+   * Server Actions (/actions/*): Fast mutations including changing checklist stage (updateStatus), toggling item state (toggleItem), inserting comment strings (addComment), and updating personal lists are handled via Server Actions that invoke revalidatePath to trigger instant edge updates.
+   * Route Handlers (/api/*): Used strictly where external stream processing is mandatory, specifically api/upload/route.ts for presigned Cloudflare R2 object generation and binary buffer streaming.

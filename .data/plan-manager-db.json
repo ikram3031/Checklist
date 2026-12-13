@@ -1,0 +1,375 @@
+{
+  "users": [
+    {
+      "id": "usr_maya",
+      "username": "maya.lin",
+      "password_hash": null,
+      "display_name": "Maya Lin",
+      "created_at": "2026-10-29T04:21:36.570Z"
+    },
+    {
+      "id": "usr_jordan",
+      "username": "jordan.vance",
+      "password_hash": null,
+      "display_name": "Jordan Vance",
+      "created_at": "2026-10-30T04:21:36.570Z"
+    },
+    {
+      "id": "usr_priya",
+      "username": "priya.nair",
+      "password_hash": null,
+      "display_name": "Priya Nair",
+      "created_at": "2026-11-03T04:21:36.570Z"
+    },
+    {
+      "id": "usr_sam",
+      "username": "sam.chen",
+      "password_hash": null,
+      "display_name": "Sam Chen",
+      "created_at": "2026-11-08T04:21:36.570Z"
+    }
+  ],
+  "topics": [
+    {
+      "id": "top_apex",
+      "name": "Apex Logistics",
+      "created_at": "2026-11-15T04:21:36.570Z"
+    },
+    {
+      "id": "top_northstar",
+      "name": "Northstar Portal",
+      "created_at": "2026-11-22T04:21:36.570Z"
+    },
+    {
+      "id": "top_internal",
+      "name": "Internal Ops",
+      "created_at": "2026-11-29T04:21:36.570Z"
+    }
+  ],
+  "checklists": [
+    {
+      "id": "chk_101",
+      "topic_id": "top_apex",
+      "title": "Configure webhook signature verification for carrier dispatch events",
+      "description_html": "<p>Validate incoming <code>X-Carrier-Signature</code> HMAC-SHA256 headers before enqueueing shipment updates.</p><ul><li>Use constant-time digest comparison against the stored webhook secret</li><li>Reject payloads older than <strong>300 seconds</strong> to prevent replay attacks</li></ul>",
+      "test_steps": "1. Send POST /webhooks/dispatch with a valid signed payload and verify HTTP 202.\n2. Mutate one byte in body and confirm HTTP 401.\n3. Replay a timestamp older than 5 minutes and confirm rejection.",
+      "assignee_id": "usr_maya",
+      "status": "Testing",
+      "created_at": "2026-12-10T04:21:36.570Z",
+      "updated_at": "2026-12-13T00:21:36.570Z"
+    },
+    {
+      "id": "chk_102",
+      "topic_id": "top_apex",
+      "title": "Migrate customs manifest CSV export to streaming writer",
+      "description_html": "<p>Large client manifests exceed memory limits during Friday batch generation. Stream rows directly to response with UTF-8 BOM support for Excel.</p>",
+      "test_steps": "1. Export a 25,000-row manifest for Apex Logistics.\n2. Confirm peak heap remains under 128 MB.\n3. Open generated CSV in Excel and verify column alignment.",
+      "assignee_id": "usr_jordan",
+      "status": "Solved",
+      "created_at": "2026-12-09T04:21:36.570Z",
+      "updated_at": "2026-12-12T19:21:36.570Z"
+    },
+    {
+      "id": "chk_103",
+      "topic_id": "top_apex",
+      "title": "Add warehouse cutoff timezone override per regional hub",
+      "description_html": "<p>Each distribution hub requires an explicit IANA timezone (e.g., <code>America/Chicago</code>) so same-day dispatch cutoffs calculate accurately.</p>",
+      "test_steps": "1. Set Hub-04 to America/Chicago.\n2. Submit an order at 16:45 CT and confirm next-day routing applies.",
+      "assignee_id": "usr_priya",
+      "status": "Assigned",
+      "created_at": "2026-12-11T04:21:36.570Z",
+      "updated_at": "2026-12-12T10:21:36.570Z"
+    },
+    {
+      "id": "chk_104",
+      "topic_id": "top_apex",
+      "title": "Audit SFTP key rotation and disable legacy RSA-1024 cipher",
+      "description_html": "<p>Enforce Ed25519 host keys across all Apex carrier ingestion endpoints and archive deprecated RSA fingerprints.</p>",
+      "test_steps": "1. Connect with Ed25519 key and verify upload succeeds.\n2. Attempt handshake with RSA-1024 client and verify refusal.",
+      "assignee_id": "usr_sam",
+      "status": "Done",
+      "created_at": "2026-12-06T04:21:36.570Z",
+      "updated_at": "2026-12-12T04:21:36.570Z"
+    },
+    {
+      "id": "chk_201",
+      "topic_id": "top_northstar",
+      "title": "Enforce idempotency keys on invoice settlement retries",
+      "description_html": "<p>Prevent duplicate ledger entries when gateway callbacks arrive concurrently during retry windows.</p><ol><li>Require <code>Idempotency-Key</code> UUID header</li><li>Cache settled response for 24 hours</li></ol>",
+      "test_steps": "1. Fire two parallel POST /settlements requests with identical Idempotency-Key.\n2. Verify only one ledger row is inserted and both callers receive HTTP 200.",
+      "assignee_id": "usr_maya",
+      "status": "Assigned",
+      "created_at": "2026-12-11T04:21:36.570Z",
+      "updated_at": "2026-12-12T22:21:36.570Z"
+    },
+    {
+      "id": "chk_202",
+      "topic_id": "top_northstar",
+      "title": "Resolve session timeout banner flicker on multi-tab dashboard",
+      "description_html": "<p>Synchronize token refresh state via <code>BroadcastChannel</code> so active secondary tabs do not trigger false logout prompts.</p>",
+      "test_steps": "1. Open two tabs on /topics.\n2. Let idle timer reach 55m in Tab A while working in Tab B.\n3. Verify Tab B extends session for both tabs.",
+      "assignee_id": "usr_jordan",
+      "status": "Testing",
+      "created_at": "2026-12-08T04:21:36.570Z",
+      "updated_at": "2026-12-13T02:21:36.570Z"
+    },
+    {
+      "id": "chk_301",
+      "topic_id": "top_internal",
+      "title": "Automate nightly D1 snapshot verification restore drill",
+      "description_html": "<p>Verify backup integrity by restoring the latest snapshot into an ephemeral verification database and running row-count sanity checks.</p>",
+      "test_steps": "1. Trigger restore verification script manually.\n2. Confirm checksum match and table count validation pass.",
+      "assignee_id": null,
+      "status": "Assigned",
+      "created_at": "2026-12-12T04:21:36.570Z",
+      "updated_at": "2026-12-13T01:21:36.570Z"
+    }
+  ],
+  "checklist_items": [
+    {
+      "id": "itm_1",
+      "checklist_id": "chk_101",
+      "text": "Implement raw body buffer middleware before JSON parsing",
+      "is_done": 1,
+      "sort_order": 0
+    },
+    {
+      "id": "itm_2",
+      "checklist_id": "chk_101",
+      "text": "Add 300-second replay timestamp tolerance check",
+      "is_done": 1,
+      "sort_order": 1
+    },
+    {
+      "id": "itm_3",
+      "checklist_id": "chk_101",
+      "text": "Run staging webhook replay test suite with QA",
+      "is_done": 0,
+      "sort_order": 2
+    },
+    {
+      "id": "itm_4",
+      "checklist_id": "chk_102",
+      "text": "Replace array join export with TransformStream chunking",
+      "is_done": 1,
+      "sort_order": 0
+    },
+    {
+      "id": "itm_5",
+      "checklist_id": "chk_102",
+      "text": "Prepend UTF-8 BOM bytes for Windows Excel compatibility",
+      "is_done": 1,
+      "sort_order": 1
+    },
+    {
+      "id": "itm_6",
+      "checklist_id": "chk_103",
+      "text": "Add timezone column to hubs configuration",
+      "is_done": 1,
+      "sort_order": 0
+    },
+    {
+      "id": "itm_7",
+      "checklist_id": "chk_103",
+      "text": "Update cutoff evaluator to convert UTC to hub local time",
+      "is_done": 0,
+      "sort_order": 1
+    },
+    {
+      "id": "itm_8",
+      "checklist_id": "chk_104",
+      "text": "Provision Ed25519 host keys in production",
+      "is_done": 1,
+      "sort_order": 0
+    },
+    {
+      "id": "itm_9",
+      "checklist_id": "chk_104",
+      "text": "Confirm carrier partner switched over without errors",
+      "is_done": 1,
+      "sort_order": 1
+    },
+    {
+      "id": "itm_10",
+      "checklist_id": "chk_201",
+      "text": "Create unique constraint on idempotency_key + merchant_id",
+      "is_done": 0,
+      "sort_order": 0
+    },
+    {
+      "id": "itm_11",
+      "checklist_id": "chk_201",
+      "text": "Return cached response payload on duplicate retry",
+      "is_done": 0,
+      "sort_order": 1
+    },
+    {
+      "id": "itm_12",
+      "checklist_id": "chk_202",
+      "text": "Broadcast heartbeat across tabs on API activity",
+      "is_done": 1,
+      "sort_order": 0
+    },
+    {
+      "id": "itm_13",
+      "checklist_id": "chk_202",
+      "text": "Verify Safari private mode fallback",
+      "is_done": 0,
+      "sort_order": 1
+    }
+  ],
+  "checklist_attachments": [],
+  "checklist_comments": [
+    {
+      "id": "cmt_1",
+      "checklist_id": "chk_101",
+      "author_id": "usr_maya",
+      "body": "Deployed signature middleware to staging. Ready for QA replay verification.",
+      "created_at": "2026-12-13T00:21:36.570Z"
+    },
+    {
+      "id": "cmt_2",
+      "checklist_id": "chk_101",
+      "author_id": "usr_priya",
+      "body": "Picking this up for test pass now; checking clock skew edge cases.",
+      "created_at": "2026-12-13T03:39:36.570Z"
+    },
+    {
+      "id": "cmt_3",
+      "checklist_id": "chk_102",
+      "author_id": "usr_jordan",
+      "body": "Streaming writer tested locally with 30k synthetic rows — memory stayed flat at 48 MB.",
+      "created_at": "2026-12-12T19:21:36.570Z"
+    }
+  ],
+  "personal_notes": [
+    {
+      "id": "note_maya_1",
+      "user_id": "usr_maya",
+      "title": "Weekly Focus & Review Notes",
+      "content_html": "<p>Keep track of private triage items, staging verification links, and architecture notes before team standup.</p><ul><li>Confirm Q4 release checklist items move cleanly from <strong>Solved</strong> to <strong>Testing</strong></li><li>Document edge-case reproduction steps in <code>How to Test</code></li></ul>",
+      "updated_at": "2026-12-12T23:21:36.570Z"
+    },
+    {
+      "id": "note_jordan_1",
+      "user_id": "usr_jordan",
+      "title": "Weekly Focus & Review Notes",
+      "content_html": "<p>Keep track of private triage items, staging verification links, and architecture notes before team standup.</p><ul><li>Confirm Q4 release checklist items move cleanly from <strong>Solved</strong> to <strong>Testing</strong></li><li>Document edge-case reproduction steps in <code>How to Test</code></li></ul>",
+      "updated_at": "2026-12-12T23:21:36.570Z"
+    },
+    {
+      "id": "note_priya_1",
+      "user_id": "usr_priya",
+      "title": "Weekly Focus & Review Notes",
+      "content_html": "<p>Keep track of private triage items, staging verification links, and architecture notes before team standup.</p><ul><li>Confirm Q4 release checklist items move cleanly from <strong>Solved</strong> to <strong>Testing</strong></li><li>Document edge-case reproduction steps in <code>How to Test</code></li></ul>",
+      "updated_at": "2026-12-12T23:21:36.570Z"
+    },
+    {
+      "id": "note_sam_1",
+      "user_id": "usr_sam",
+      "title": "Weekly Focus & Review Notes",
+      "content_html": "<p>Keep track of private triage items, staging verification links, and architecture notes before team standup.</p><ul><li>Confirm Q4 release checklist items move cleanly from <strong>Solved</strong> to <strong>Testing</strong></li><li>Document edge-case reproduction steps in <code>How to Test</code></li></ul>",
+      "updated_at": "2026-12-12T23:21:36.570Z"
+    }
+  ],
+  "personal_lists": [
+    {
+      "id": "plist_maya_1",
+      "user_id": "usr_maya",
+      "title": "Today’s Quick Todos",
+      "created_at": "2026-12-12T04:21:36.570Z"
+    },
+    {
+      "id": "plist_jordan_1",
+      "user_id": "usr_jordan",
+      "title": "Today’s Quick Todos",
+      "created_at": "2026-12-12T04:21:36.570Z"
+    },
+    {
+      "id": "plist_priya_1",
+      "user_id": "usr_priya",
+      "title": "Today’s Quick Todos",
+      "created_at": "2026-12-12T04:21:36.570Z"
+    },
+    {
+      "id": "plist_sam_1",
+      "user_id": "usr_sam",
+      "title": "Today’s Quick Todos",
+      "created_at": "2026-12-12T04:21:36.570Z"
+    }
+  ],
+  "personal_list_items": [
+    {
+      "id": "pli_maya_1",
+      "list_id": "plist_maya_1",
+      "text": "Review assigned Apex Logistics checklists",
+      "is_done": 1
+    },
+    {
+      "id": "pli_maya_2",
+      "list_id": "plist_maya_1",
+      "text": "Prepare staging test fixtures for webhook replay",
+      "is_done": 0
+    },
+    {
+      "id": "pli_maya_3",
+      "list_id": "plist_maya_1",
+      "text": "Update release readiness notes before 4:00 PM",
+      "is_done": 0
+    },
+    {
+      "id": "pli_jordan_1",
+      "list_id": "plist_jordan_1",
+      "text": "Review assigned Apex Logistics checklists",
+      "is_done": 1
+    },
+    {
+      "id": "pli_jordan_2",
+      "list_id": "plist_jordan_1",
+      "text": "Prepare staging test fixtures for webhook replay",
+      "is_done": 0
+    },
+    {
+      "id": "pli_jordan_3",
+      "list_id": "plist_jordan_1",
+      "text": "Update release readiness notes before 4:00 PM",
+      "is_done": 0
+    },
+    {
+      "id": "pli_priya_1",
+      "list_id": "plist_priya_1",
+      "text": "Review assigned Apex Logistics checklists",
+      "is_done": 1
+    },
+    {
+      "id": "pli_priya_2",
+      "list_id": "plist_priya_1",
+      "text": "Prepare staging test fixtures for webhook replay",
+      "is_done": 0
+    },
+    {
+      "id": "pli_priya_3",
+      "list_id": "plist_priya_1",
+      "text": "Update release readiness notes before 4:00 PM",
+      "is_done": 0
+    },
+    {
+      "id": "pli_sam_1",
+      "list_id": "plist_sam_1",
+      "text": "Review assigned Apex Logistics checklists",
+      "is_done": 1
+    },
+    {
+      "id": "pli_sam_2",
+      "list_id": "plist_sam_1",
+      "text": "Prepare staging test fixtures for webhook replay",
+      "is_done": 0
+    },
+    {
+      "id": "pli_sam_3",
+      "list_id": "plist_sam_1",
+      "text": "Update release readiness notes before 4:00 PM",
+      "is_done": 0
+    }
+  ]
+}

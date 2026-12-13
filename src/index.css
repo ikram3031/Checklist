@@ -1,0 +1,96 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-sans: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+@layer base {
+  html,
+  body {
+    font-family: var(--font-sans);
+    background-color: #f8fafc;
+    color: #0f172a;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  .font-display {
+    font-family: var(--font-display);
+  }
+}
+
+/* Rich text rendered prose styles */
+.rich-prose {
+  font-size: 0.9375rem;
+  line-height: 1.65;
+  color: #1e293b;
+}
+
+.rich-prose p {
+  margin-bottom: 0.625rem;
+}
+
+.rich-prose p:last-child {
+  margin-bottom: 0;
+}
+
+.rich-prose ul {
+  list-style-type: disc;
+  padding-left: 1.375rem;
+  margin-bottom: 0.625rem;
+}
+
+.rich-prose ol {
+  list-style-type: decimal;
+  padding-left: 1.375rem;
+  margin-bottom: 0.625rem;
+}
+
+.rich-prose li {
+  margin-bottom: 0.25rem;
+}
+
+.rich-prose code {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  background-color: #f1f5f9;
+  color: #0f172a;
+  padding: 0.125rem 0.35rem;
+  border-radius: 0.25rem;
+  border: 1px solid #e2e8f0;
+}
+
+.rich-prose a {
+  color: #2563eb;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.rich-prose a:hover {
+  color: #1d4ed8;
+}
+
+.rich-editor-surface:empty::before {
+  content: attr(data-placeholder);
+  color: #94a3b8;
+  pointer-events: none;
+}
+
+.rich-editor-surface:focus {
+  outline: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
